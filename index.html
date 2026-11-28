@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>من السكريبت لقائمة اللقطات | script-to-shotlist</title>
+<style>:root{--bg:#f6f4ef;--card:#fff;--ink:#1d2b2a;--mut:#667;--pri:#0f766e;--pri2:#0b5a54;--acc:#e08a1e;--line:#dcd8cc;--bad:#b3261e;--ok:#2e7d32}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 'Noto Kufi Arabic',Tahoma,'Segoe UI',Arial,sans-serif}
+header{background:var(--pri);color:#fff;padding:18px 24px}
+header h1{margin:0;font-size:24px}header p{margin:2px 0 0;opacity:.85;font-size:14px}
+main{max-width:1180px;margin:18px auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.card h2{margin:0 0 10px;font-size:18px;color:var(--pri2)}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:800px){.g2,.g3,.g4{grid-template-columns:1fr}}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:3px}
+input,textarea,select{width:100%;font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+textarea{min-height:150px;resize:vertical}
+button{font:inherit;font-size:15px;cursor:pointer;border:0;border-radius:8px;padding:9px 16px;background:var(--pri);color:#fff}
+button:hover{background:var(--pri2)}button.sec{background:#e9e6dc;color:var(--ink)}button.sec:hover{background:#dcd8cc}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:right;vertical-align:top}
+th{background:#eef3f1;color:var(--pri2)}
+td input{padding:4px 6px;font-size:14px}
+.kpi{background:#eef3f1;border-radius:10px;padding:10px 14px}.kpi b{display:block;font-size:22px;color:var(--pri2)}.kpi span{font-size:13px;color:var(--mut)}
+.note{background:#fff6e5;border:1px solid #f0d9a6;border-radius:8px;padding:8px 12px;font-size:14px}
+.warn{color:var(--bad)}.ok{color:var(--ok)}.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:#e9e6dc;margin-inline-start:6px}
+.tag.have{background:#d9efe0;color:#1b5e20}.tag.miss{background:#fde2df;color:var(--bad)}.tag.guess{background:#fff0cc;color:#8a5a00}
+footer{max-width:1180px;margin:0 auto 30px;padding:0 16px;color:var(--mut);font-size:13px}
+.ltr{direction:ltr;text-align:left}
+.chk{display:flex;gap:8px;align-items:flex-start;margin:4px 0;color:var(--ink);font-size:15px}.chk input{width:auto;margin-top:7px}
+@media print{header,.noprint{display:none!important}body{background:#fff}.card{border:0}}
+</style></head><body>
+<header><h1>من السكريبت لقائمة اللقطات</h1><p>Script to Shotlist — حط التعليق الصوتي والمدة، وخد جدول لقطات بالتوقيتات و CSV</p></header>
+<main>
+<div class="card"><h2>١) السكريبت والمدة</h2>
+<label for="script">نص التعليق الصوتي (عربي)</label>
+<textarea id="script" rows="9" placeholder="الصق السكريبت هنا..."></textarea>
+<div class="grid g4" style="margin-top:10px">
+<div><label for="dur">المدة المطلوبة (ثانية)</label><input id="dur" type="number" min="5" max="3600" value="45"></div>
+<div><label for="pace">سرعة القراءة</label><select id="pace"><option value="1.8">هادي (حوالي ١١٠ كلمة/دقيقة)</option><option value="2.3" selected>عادي (حوالي ١٤٠ كلمة/دقيقة)</option><option value="2.8">سريع (حوالي ١٧٠ كلمة/دقيقة)</option></select></div>
+<div><label for="maxw">أقصى كلمات في اللقطة</label><input id="maxw" type="number" min="4" max="40" value="14"></div>
+<div><label for="minsec">أقل مدة للقطة (ثانية)</label><input id="minsec" type="number" min="0.5" max="10" step="0.5" value="2"></div>
+</div>
+<div class="bar noprint"><button id="go">اعمل قائمة اللقطات</button><button class="sec" id="sample">جرّب المثال</button><label class="sec" style="margin:0;padding:9px 16px;border-radius:8px;background:#e9e6dc;cursor:pointer;color:var(--ink)">افتح ملف نصي<input id="file" type="file" accept=".txt,text/plain" style="display:none"></label></div></div>
+<div id="out" style="display:none">
+<div class="card"><h2>٢) الخلاصة</h2><div class="grid g4" id="kpis"></div><p id="verdict" class="note" style="margin-top:10px"></p></div>
+<div class="card"><h2>٣) جدول اللقطات</h2><p style="margin:0 0 8px;color:var(--mut);font-size:14px">عمود "وصف الصورة" فاضي علشان تكتبه إنت. الأداة بتقسّم النص وتوزّع الوقت، لكنها مش بتشوف الصورة ولا بتقرر الكادر. عمود "نوع اللقطة" مجرد تنويع مقترح بالتبديل بين واسعة/متوسطة/قريبة.</p>
+<div style="overflow:auto"><table id="tbl"></table></div>
+<div class="bar noprint"><button id="csv">نزّل CSV (يفتح في Excel)</button><button class="sec" id="cpy">انسخ الجدول كنص</button><button class="sec" onclick="window.print()">اطبع</button></div></div>
+</div></main>
+<footer>تعمل بالكامل على جهازك بدون إنترنت. رخصة MIT. التوقيتات تقديرية: توزيع المدة على اللقطات حسب عدد كلمات كل لقطة، وسرعة القراءة المختارة بتأثر على تقدير وقت القراءة الطبيعي بس، والمعلّق الحقيقي ممكن يختلف.</footer>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function download(name,text,mime,bom){const b=new Blob([(bom?'\uFEFF':'')+text],{type:(mime||'text/plain')+';charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+function copyText(t,btn){const done=()=>{if(btn){const o=btn.textContent;btn.textContent='تم النسخ ✓';setTimeout(()=>btn.textContent=o,1400)}};
+ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(done,()=>fb())}else fb();
+ function fb(){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}x.remove();if(ok)done();else if(btn){const o=btn.textContent;btn.textContent='تعذّر النسخ، انسخ يدويًا';setTimeout(()=>btn.textContent=o,2000)}}}
+function readFile(file,cb){const r=new FileReader();r.onload=()=>cb(r.result);r.readAsText(file,'utf-8')}
+
+//CORE-START
+const AR='\u0600-\u06FF';
+function splitUnits(text){const out=[];text.replace(/\r/g,'').trim().split(/\n+/).forEach(line=>{line.split(/(?<=[.!؟?…؛])\s+/).forEach(s=>{s=s.trim();if(s)out.push(s)})});return out}
+function wc(s){return (s.match(new RegExp('[\\w'+AR+']+','g'))||[]).length}
+function splitLong(s,max){const w=s.split(/\s+/);if(w.length<=max)return [s];const n=Math.ceil(w.length/max),t=Math.ceil(w.length/n);const res=[];let i=0;
+ while(i<w.length){let end=Math.min(i+t,w.length);if(w.length-i<=max){end=w.length}else{let best=end;for(const d of [0,-1,1,-2,2,-3,3]){const k=i+t+d;if(k>i+1&&k<w.length){if(/[،,]$/.test(w[k-1])||/^و/.test(w[k])){best=k;break}}}end=best}
+  res.push(w.slice(i,end).join(' '));i=end}return res}
+function makeShots(text,o){let units=splitUnits(text);
+ // ادمج الجمل القصيرة جدا (أقل من 3 كلمات) مع اللي بعدها
+ const merged=[];for(let i=0;i<units.length;i++){let u=units[i];while(wc(u)<3&&i+1<units.length){i++;u+=' '+units[i]}if(wc(u)<3&&merged.length)merged[merged.length-1]+=' '+u;else merged.push(u)}
+ let parts=[];merged.forEach(u=>splitLong(u,o.maxw).forEach(p=>parts.push(p)));
+ const words=parts.map(wc);const totalWords=words.reduce((a,b)=>a+b,0);
+ const weights=words.map(w=>w+1.5);const wsum=weights.reduce((a,b)=>a+b,0);
+ let durs=weights.map(w=>Math.max(o.minsec,o.dur*w/wsum));
+ // اضبط المجموع على المدة المطلوبة (لو الحد الأدنى سمح)
+ for(let it=0;it<20;it++){const s=durs.reduce((a,b)=>a+b,0);const diff=o.dur-s;if(Math.abs(diff)<0.01)break;const free=durs.map((d,i)=>d>o.minsec+0.01||diff>0?weights[i]:0);const fs=free.reduce((a,b)=>a+b,0);if(!fs)break;durs=durs.map((d,i)=>Math.max(o.minsec,d+diff*free[i]/fs))}
+ durs=durs.map(d=>Math.round(d*10)/10);let drift=Math.round((o.dur-durs.reduce((a,b)=>a+b,0))*10)/10;
+ const imax=durs.indexOf(Math.max(...durs));if(Math.abs(drift)>0&&Math.abs(drift)<3)durs[imax]=Math.round((durs[imax]+drift)*10)/10;
+ const sizes=['لقطة واسعة','لقطة متوسطة','لقطة قريبة'];let t=0;
+ const shots=parts.map((p,i)=>{const from=t;t=Math.round((t+durs[i])*10)/10;return{n:i+1,from,to:t,dur:durs[i],text:p,words:words[i],size:sizes[i%3],visual:''}});
+ const natural=totalWords/o.wps+shots.length*0.4;const needWps=totalWords/o.dur;
+ let verdict,level;
+ if(needWps>3.2){level='bad';verdict='النص طويل على المدة دي: محتاج قراءة بسرعة '+Math.round(needWps*60)+' كلمة/دقيقة وده سريع جدًا. قصّ النص أو زوّد المدة.'}
+ else if(needWps<1.4){level='slow';verdict='النص قصير على المدة دي: القراءة هتخلص بدري وهيفضل وقت صامت. خليه للموسيقى أو للقطات من غير صوت، أو زوّد النص.'}
+ else{level='ok';verdict='النص مناسب للمدة: محتاج قراءة بسرعة '+Math.round(needWps*60)+' كلمة/دقيقة تقريبًا.'}
+ return{shots,totalWords,natural:Math.round(natural*10)/10,needWps,verdict,level,total:t}}
+function tc(s){const m=Math.floor(s/60);const r=(s-m*60).toFixed(1).padStart(4,'0');return m+':'+r}
+function csvOf(shots){const q=v=>{v=String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};const rows=[['رقم','من','إلى','المدة (ث)','نص التعليق','عدد الكلمات','نوع اللقطة (مقترح)','وصف الصورة']];shots.forEach(s=>rows.push([s.n,tc(s.from),tc(s.to),s.dur,s.text,s.words,s.size,s.visual]));return rows.map(r=>r.map(q).join(',')).join('\r\n')}
+//CORE-END
+const SAMPLE=`في قلب القاهرة، في شارع صغير بين العمارات القديمة، فيه ريحة بتصحّيك قبل ما تفتح عينك. ريحة بن محمّص على نار هادية، بنفس الطريقة اللي جدي كان بيعملها من أربعين سنة.
+إحنا في محمصة المثال مش بنبيع قهوة وبس. بنبيع أول رشفة في يومك، واللحظة اللي بتقعد فيها مع نفسك قبل زحمة الشغل.
+كل حبة بن بنختارها بإيدينا من مزارع في إثيوبيا والبرازيل، وبنحمّصها في نفس اليوم اللي بتطلب فيه.
+مفيش مخازن، ومفيش بن قديم. بس قهوة طازة توصلك لحد باب البيت.
+جرّب أول كيلو، وإحنا نضمنلك إنك مش هترجع للقهوة القديمة.
+محمصة المثال. صحّي يومك صح.`;
+let state=null;
+function run(){const text=$('#script').value;if(!text.trim()){alert('اكتب أو الصق السكريبت الأول');return}
+ const cl=(v,a,b,d)=>{v=+v;return isFinite(v)&&v>0?Math.max(a,Math.min(b,v)):d};const o={dur:cl($('#dur').value,5,3600,45),wps:+$('#pace').value||2.3,maxw:Math.floor(cl($('#maxw').value,4,40,14)),minsec:cl($('#minsec').value,0.5,30,2)};
+ state=makeShots(text,o);render()}
+function render(){const r=state;$('#out').style.display='block';
+ $('#kpis').innerHTML=[['عدد اللقطات',r.shots.length],['عدد الكلمات',r.totalWords],['المدة الكلية',tc(r.total)],['وقت القراءة الطبيعي (تقريبي)',tc(r.natural)]].map(k=>'<div class="kpi"><b>'+k[1]+'</b><span>'+k[0]+'</span></div>').join('');
+ const v=$('#verdict');v.textContent=r.verdict;v.className='note '+(r.level==='bad'?'warn':'');
+ $('#tbl').innerHTML='<tr><th>#</th><th>من</th><th>إلى</th><th>المدة</th><th style="width:38%">نص التعليق</th><th>كلمات</th><th>نوع اللقطة</th><th style="width:22%">وصف الصورة (اكتبه إنت)</th></tr>'+
+  r.shots.map((s,i)=>'<tr><td>'+s.n+'</td><td class="ltr">'+tc(s.from)+'</td><td class="ltr">'+tc(s.to)+'</td><td>'+s.dur+' ث</td><td>'+esc(s.text)+'</td><td>'+s.words+'</td><td>'+s.size+'</td><td><input data-i="'+i+'" value="'+esc(s.visual)+'" placeholder="مثال: بن بيتحمّص"></td></tr>').join('');
+ document.querySelectorAll('#tbl input').forEach(x=>x.oninput=()=>{state.shots[x.dataset.i].visual=x.value})}
+$('#go').onclick=run;$('#sample').onclick=()=>{$('#script').value=SAMPLE;run()};
+$('#file').onchange=e=>{const f=e.target.files[0];if(f)readFile(f,t=>{$('#script').value=t;run()})};
+$('#csv').onclick=()=>download('shotlist.csv',csvOf(state.shots),'text/csv',true);
+$('#cpy').onclick=e=>copyText(state.shots.map(s=>s.n+'\t'+tc(s.from)+'-'+tc(s.to)+'\t'+s.text).join('\n'),e.target);
+if(location.hash==='#demo'){$('#script').value=SAMPLE;run();state.shots[0].visual='دخان بن بيتحمّص، لقطة قريبة';state.shots[1].visual='حبّات بن بتنزل في الإيد';render()}
+if(location.hash==='#loaded'){$('#script').value=SAMPLE}
+</script></body></html>
